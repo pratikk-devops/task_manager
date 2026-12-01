@@ -1,6 +1,6 @@
 # Task Manager – Python REST API + MongoDB + Frontend + AWS
 
-A full-stack CRUD project.
+A beginner-friendly full-stack CRUD project.
 
 | Layer     | Tech                                   |
 |-----------|----------------------------------------|
@@ -69,17 +69,16 @@ A virtual environment keeps this project's packages separate from everything els
 
 Windows:
 ```bash
-python -m venv .venv
-.venv\Scripts\activate
+python -m venv venv
+venv\Scripts\activate
 ```
 Mac / Linux:
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv venv
+source venv/bin/activate
 ```
-You should now see `(.venv)` at the start of your terminal line.
+You should now see `(venv)` at the start of your terminal line.
 (If VS Code asks "We noticed a new environment…" click **Yes**.)
-If you run the file using VS Code's **Run Python File** button, select this `.venv` as the Python interpreter.
 
 > Windows PowerShell error about scripts being disabled? Run
 > `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again.
@@ -100,11 +99,11 @@ Open `.env` and set `MONGO_URI` to your Atlas string (Option A) or leave the loc
 ```bash
 python app.py
 ```
-You should see `Running on http://127.0.0.1:5001`.
+You should see `Running on http://127.0.0.1:5000`.
 
 ### Step 8: Use the app
-- Open **http://localhost:5001** in your browser → add, tick, edit, delete tasks.
-- Check the database link: http://localhost:5001/api/health should show `{"database":"connected","status":"ok"}`.
+- Open **http://localhost:5000** in your browser → add, tick, edit, delete tasks.
+- Check the database link: http://localhost:5000/api/health should show `{"database":"connected","status":"ok"}`.
 - Stop the server any time with **Ctrl + C**.
 
 ### Step 9 (optional): Test the API directly
@@ -112,13 +111,13 @@ Install the **Thunder Client** VS Code extension, or use curl in a second termin
 
 ```bash
 # Create
-curl -X POST http://localhost:5001/api/tasks -H "Content-Type: application/json" -d "{\"title\":\"Learn Flask\",\"description\":\"Read docs\"}"
+curl -X POST http://localhost:5000/api/tasks -H "Content-Type: application/json" -d "{\"title\":\"Learn Flask\",\"description\":\"Read docs\"}"
 # Read all
-curl http://localhost:5001/api/tasks
+curl http://localhost:5000/api/tasks
 # Update (replace <id> with an id from the previous output)
-curl -X PUT http://localhost:5001/api/tasks/<id> -H "Content-Type: application/json" -d "{\"done\":true}"
+curl -X PUT http://localhost:5000/api/tasks/<id> -H "Content-Type: application/json" -d "{\"done\":true}"
 # Delete
-curl -X DELETE http://localhost:5001/api/tasks/<id>
+curl -X DELETE http://localhost:5000/api/tasks/<id>
 ```
 
 ### Common problems
@@ -127,7 +126,6 @@ curl -X DELETE http://localhost:5001/api/tasks/<id>
 | `ServerSelectionTimeoutError` | MongoDB not running (local) or your IP isn't allowed in Atlas Network Access; also check the password in `MONGO_URI` (special characters must be URL-encoded). |
 | `python` not found | Reinstall Python with "Add to PATH", or try `py` (Windows) / `python3`. |
 | `ModuleNotFoundError: flask` | Virtual environment not active – run the activate command again, then `pip install -r requirements.txt`. |
-| `ModuleNotFoundError: bson` | Activate the backend `.venv` and run `pip install -r requirements.txt`; `bson` is provided by PyMongo, so do not install a separate `bson` package. |
 | Page loads but "Could not load tasks" | Backend crashed – read the terminal for the error. |
 
 ---
@@ -135,18 +133,6 @@ curl -X DELETE http://localhost:5001/api/tasks/<id>
 ## PART 2 – Put it live on AWS
 
 We use **MongoDB Atlas** (database) + **one AWS EC2 server** (runs Flask + frontend). Free-tier eligible.
-
-### Before deploying: push the project to GitHub
-Create an empty GitHub repository. From the project root, run:
-```bash
-git init
-git add .
-git commit -m "Initial task manager app"
-git branch -M main
-git remote add origin https://github.com/<your-username>/task-manager.git
-git push -u origin main
-```
-Use a public repository for the simple HTTPS clone below. Never commit `backend/.env` or your EC2 `.pem` key.
 
 ### Step 1: Allow AWS to reach Atlas
 In Atlas → *Network Access*, you'll add the EC2 server's public IP after Step 3 (or temporarily allow `0.0.0.0/0` while learning – tighten it later).
@@ -166,10 +152,10 @@ chmod 400 your-key.pem          # Mac/Linux only
 ssh -i your-key.pem ubuntu@3.110.20.45
 ```
 
-### Step 4: Install Git so you can fetch the project
+### Step 4: Install software on the server
 ```bash
 sudo apt update
-sudo apt install -y git
+sudo apt install -y python3-venv python3-pip nginx git
 ```
 
 ### Step 5: Upload your project
@@ -179,27 +165,18 @@ git clone https://github.com/<your-username>/task-manager.git
 ```
 (Or from your own computer: `scp -i your-key.pem -r task-manager ubuntu@3.110.20.45:~/`)
 
-### Step 6: Install server prerequisites
-From the project directory, run the setup script. It installs Python, venv support, and nginx, then enables nginx:
-```bash
-cd ~/task-manager
-sudo bash setup_ec2.sh
-```
-
-The script supports Ubuntu and does not install MongoDB; this project is configured to use MongoDB Atlas or another MongoDB instance.
-
-### Step 7: Set up the backend on the server
+### Step 6: Set up the backend on the server
 ```bash
 cd ~/task-manager/backend
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 nano .env        # paste your Atlas MONGO_URI; save with Ctrl+O, Enter, Ctrl+X
 ```
 Quick test: `gunicorn -b 0.0.0.0:8000 app:app` (Ctrl+C to stop).
 
-### Step 8: Keep it running with systemd
+### Step 7: Keep it running with systemd
 ```bash
 sudo cp ~/task-manager/deploy_taskapp.service /etc/systemd/system/taskapp.service
 sudo systemctl daemon-reload
@@ -207,20 +184,20 @@ sudo systemctl enable --now taskapp
 sudo systemctl status taskapp      # should say "active (running)"
 ```
 
-### Step 9: Put nginx in front (port 80)
+### Step 8: Put nginx in front (port 80)
 ```bash
 sudo cp ~/task-manager/deploy_nginx.conf /etc/nginx/sites-available/taskapp
-sudo ln -sfn /etc/nginx/sites-available/taskapp /etc/nginx/sites-enabled/taskapp
-sudo rm -f /etc/nginx/sites-enabled/default
+sudo ln -s /etc/nginx/sites-available/taskapp /etc/nginx/sites-enabled/
+sudo rm /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl restart nginx
 ```
 
-### Step 10: Open it
+### Step 9: Open it
 Visit **http://3.110.20.45** (your server's IP). 🎉 Your app is live.
 
 ### Updating later
 ```bash
-cd ~/task-manager && git pull origin main
+cd ~/task-manager && git pull
 sudo systemctl restart taskapp
 ```
 
@@ -230,4 +207,3 @@ sudo systemctl restart taskapp
 - Restrict Atlas access to just your server's IP.
 - Never commit `.env` (already in `.gitignore`).
 - **Cost warning:** stop/terminate the EC2 instance when you're done experimenting.
-# task_manager
