@@ -182,7 +182,7 @@ git clone https://github.com/<your-username>/task-manager.git
 ### Step 6: Install server prerequisites
 From the project directory, run the setup script. It installs Python, venv support, and nginx, then enables nginx:
 ```bash
-cd ~/task-manager
+cd ~/task_manager
 sudo bash setup_ec2.sh
 ```
 
