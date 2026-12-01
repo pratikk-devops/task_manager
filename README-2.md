@@ -69,16 +69,17 @@ A virtual environment keeps this project's packages separate from everything els
 
 Windows:
 ```bash
-python -m venv venv
-venv\Scripts\activate
+python -m venv .venv
+.venv\Scripts\activate
 ```
 Mac / Linux:
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 ```
-You should now see `(venv)` at the start of your terminal line.
+You should now see `(.venv)` at the start of your terminal line.
 (If VS Code asks "We noticed a new environment…" click **Yes**.)
+If you run the file using VS Code's **Run Python File** button, select this `.venv` as the Python interpreter.
 
 > Windows PowerShell error about scripts being disabled? Run
 > `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again.
@@ -126,6 +127,7 @@ curl -X DELETE http://localhost:5001/api/tasks/<id>
 | `ServerSelectionTimeoutError` | MongoDB not running (local) or your IP isn't allowed in Atlas Network Access; also check the password in `MONGO_URI` (special characters must be URL-encoded). |
 | `python` not found | Reinstall Python with "Add to PATH", or try `py` (Windows) / `python3`. |
 | `ModuleNotFoundError: flask` | Virtual environment not active – run the activate command again, then `pip install -r requirements.txt`. |
+| `ModuleNotFoundError: bson` | Activate the backend `.venv` and run `pip install -r requirements.txt`; `bson` is provided by PyMongo, so do not install a separate `bson` package. |
 | Page loads but "Could not load tasks" | Backend crashed – read the terminal for the error. |
 
 ---
@@ -133,6 +135,18 @@ curl -X DELETE http://localhost:5001/api/tasks/<id>
 ## PART 2 – Put it live on AWS
 
 We use **MongoDB Atlas** (database) + **one AWS EC2 server** (runs Flask + frontend). Free-tier eligible.
+
+### Before deploying: push the project to GitHub
+Create an empty GitHub repository. From the project root, run:
+```bash
+git init
+git add .
+git commit -m "Initial task manager app"
+git branch -M main
+git remote add origin https://github.com/<your-username>/task-manager.git
+git push -u origin main
+```
+Use a public repository for the simple HTTPS clone below. Never commit `backend/.env` or your EC2 `.pem` key.
 
 ### Step 1: Allow AWS to reach Atlas
 In Atlas → *Network Access*, you'll add the EC2 server's public IP after Step 3 (or temporarily allow `0.0.0.0/0` while learning – tighten it later).
@@ -166,7 +180,7 @@ git clone https://github.com/<your-username>/task-manager.git
 (Or from your own computer: `scp -i your-key.pem -r task-manager ubuntu@3.110.20.45:~/`)
 
 ### Step 6: Install server prerequisites
-From the project directory, run the setup script. It installs Python, venv/pip, nginx, and Git, then enables nginx:
+From the project directory, run the setup script. It installs Python, venv support, and nginx, then enables nginx:
 ```bash
 cd ~/task-manager
 sudo bash setup_ec2.sh
@@ -177,8 +191,8 @@ The script supports Ubuntu and does not install MongoDB; this project is configu
 ### Step 7: Set up the backend on the server
 ```bash
 cd ~/task-manager/backend
-python3 -m venv venv
-source venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 nano .env        # paste your Atlas MONGO_URI; save with Ctrl+O, Enter, Ctrl+X
@@ -196,8 +210,8 @@ sudo systemctl status taskapp      # should say "active (running)"
 ### Step 9: Put nginx in front (port 80)
 ```bash
 sudo cp ~/task-manager/deploy_nginx.conf /etc/nginx/sites-available/taskapp
-sudo ln -s /etc/nginx/sites-available/taskapp /etc/nginx/sites-enabled/
-sudo rm /etc/nginx/sites-enabled/default
+sudo ln -sfn /etc/nginx/sites-available/taskapp /etc/nginx/sites-enabled/taskapp
+sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl restart nginx
 ```
 
@@ -206,7 +220,7 @@ Visit **http://3.110.20.45** (your server's IP). 🎉 Your app is live.
 
 ### Updating later
 ```bash
-cd ~/task-manager && git pull
+cd ~/task-manager && git pull origin main
 sudo systemctl restart taskapp
 ```
 

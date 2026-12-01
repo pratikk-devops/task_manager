@@ -10,7 +10,6 @@ Endpoints (CRUD):
 """
 import os
 from datetime import datetime, timezone
-
 from bson import ObjectId
 from bson.errors import InvalidId
 from dotenv import load_dotenv
