@@ -99,11 +99,11 @@ Open `.env` and set `MONGO_URI` to your Atlas string (Option A) or leave the loc
 ```bash
 python app.py
 ```
-You should see `Running on http://127.0.0.1:5000`.
+You should see `Running on http://127.0.0.1:5001`.
 
 ### Step 8: Use the app
-- Open **http://localhost:5000** in your browser → add, tick, edit, delete tasks.
-- Check the database link: http://localhost:5000/api/health should show `{"database":"connected","status":"ok"}`.
+- Open **http://localhost:5001** in your browser → add, tick, edit, delete tasks.
+- Check the database link: http://localhost:5001/api/health should show `{"database":"connected","status":"ok"}`.
 - Stop the server any time with **Ctrl + C**.
 
 ### Step 9 (optional): Test the API directly
@@ -111,13 +111,13 @@ Install the **Thunder Client** VS Code extension, or use curl in a second termin
 
 ```bash
 # Create
-curl -X POST http://localhost:5000/api/tasks -H "Content-Type: application/json" -d "{\"title\":\"Learn Flask\",\"description\":\"Read docs\"}"
+curl -X POST http://localhost:5001/api/tasks -H "Content-Type: application/json" -d "{\"title\":\"Learn Flask\",\"description\":\"Read docs\"}"
 # Read all
-curl http://localhost:5000/api/tasks
+curl http://localhost:5001/api/tasks
 # Update (replace <id> with an id from the previous output)
-curl -X PUT http://localhost:5000/api/tasks/<id> -H "Content-Type: application/json" -d "{\"done\":true}"
+curl -X PUT http://localhost:5001/api/tasks/<id> -H "Content-Type: application/json" -d "{\"done\":true}"
 # Delete
-curl -X DELETE http://localhost:5000/api/tasks/<id>
+curl -X DELETE http://localhost:5001/api/tasks/<id>
 ```
 
 ### Common problems
