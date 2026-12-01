@@ -1,6 +1,5 @@
 """
 Task Manager REST API  (Flask + MongoDB)
-
 Endpoints (CRUD):
   POST   /api/tasks        -> Create
   GET    /api/tasks        -> Read all
@@ -12,6 +11,7 @@ import os
 from datetime import datetime, timezone
 from bson import ObjectId
 from bson.errors import InvalidId
+import certifi
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 from flask_cors import CORS
@@ -28,7 +28,8 @@ CORS(app)
 
 # ---- Database connection ----
 client = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27017"),
-                     serverSelectionTimeoutMS=5000)
+                     serverSelectionTimeoutMS=5000,
+                     tlsCAFile=certifi.where())
 db = client[os.getenv("DB_NAME", "taskdb")]
 tasks = db["tasks"]  # a "collection" is like a table
 
